@@ -1,99 +1,109 @@
 <script setup>
-import { ref, watch, onBeforeUnmount, onMounted } from 'vue'
-import { toastShow } from '@/modules/toast/toastShow'
+import inputToggle from '@/components/inputs/input.toggle.vue'
+import inputText from '@/components/inputs/input.text.vue'
+import inputDate from '@/components/inputs/input.date.vue'
+import inputHelp from '@/components/inputs/input.help.vue'
+import cardSchedule from '@/components/card.schedule.vue'
 
-import inputToggle from '@/modules/inputs/inputToggle.vue'
-import inputText from '@/modules/inputs/inputText.vue'
-import inputSelect from '@/modules/inputs/inputSelect.vue'
-import inputHelp from '@/modules/inputs/inputHelp.vue'
+import { ref, watch, computed } from 'vue'
+import { debounce } from '@/helpers/helpers.utility'
 
-import { temporal } from '@/composables/helpers/helpers.temporal'
-import { currency } from '@/composables/helpers/helpers.text'
-import { parseDate } from '@/composables/helpers/helpers.date'
-import { longWeekdays } from '@/composables/helpers/helpers.week'
-import { formatDuration } from '@/composables/helpers/helpers.time'
+import { temporal } from '@/helpers/helpers.temporal'
+import { currency } from '@/helpers/helpers.text'
+import { formatDuration } from '@/helpers/helpers.time'
 
-import { useDataStore } from "@/stores/dataStore"
-const dataStore = useDataStore()
-
-import { useAgendaStore } from "@/stores/agendaStore"
-
+import { useSettings } from '@/stores/settings.store'
+import { useStudents } from "@/stores/students.store"
+import { useEvents } from '@/stores/events.store'
 import { useRouter } from 'vue-router'
+
+// STORE INITIATION
+const settings = useSettings().settings
+const studentStore = useStudents()
+const eventStore = useEvents()
 const router = useRouter()
 
+// LOCAL STATE
+const isNewStudent = studentStore.selectedId ? false : true
+
+const student = ref(null)
+student.value = studentStore.selectedId
+  ? await studentStore.getSt(studentStore.selectedId)
+  : studentStore.newSt()
+
+const isDisabled = computed(() => !student.value.student_name?.trim())
+
+// WEEKLY SCHEDULE
+const validSchedule = (item) => item.weekDay || item.timeDay || item.subject
+
+const normalizeSchedule = () => {
+  student.value.weekly_schedule = student.value.weekly_schedule.filter(item => validSchedule(item))
+  student.value.weekly_schedule.push({ weekDay: null, timeDay: '', subject: '' })
+}
+
+const updateSchedule = (i, ev) => student.value.weekly_schedule[i] = ev.target.value
+
+watch(
+  () => (student.value?.weekly_schedule || []).map(r => `${r.weekDay ?? ''}|${r.timeDay ?? ''}|${r.subject ?? ''}`).join('||'),
+  () => normalizeSchedule(),
+  { immediate: true }
+)
+
+
+// update all future events of this particular student -> update only the changed field
+const updateKeys = ['cost', 'duration', 'variableCost', 'chargeCancelation', 'freeCancelationBefore', 'cancelationFee', 'minutesBefore']
+const changedKeys = new Set()
+
+const updateEvents = async () => {
+  if (!student.value?.id_student) return
+
+  const keys = [...changedKeys]
+  if (keys.length === 0) return
+  
+  const studentEvents = await studentStore.getStEvs(student.value.id_student)
+  if (studentEvents.length === 0) return
+
+  const now = temporal.now()
+  const futureEvents = studentEvents.filter(e => e.epoch >= now)
+  
+  const updatedValues = {}
+  keys.forEach(key => updatedValues[key] = student.value[key] ?? settings[key])
+
+  const updatedEvents = futureEvents.map(ev => ({ ...ev, ...updatedValues }))
+  await eventStore.upEvs(updatedEvents)
+
+  changedKeys.clear()
+}
+
+watch(
+  () => updateKeys.map(key => student.value?.[key]),
+  (newVals, oldVals) => {
+    if (newVals === oldVals) return
+
+    newVals.forEach((val, idx) => {
+      if (val === oldVals[idx]) return
+      changedKeys.add(updateKeys[idx])
+    })
+  },
+  { deep: true }
+)
+
+// NAVIGATION
 const exitView = () => {
   if (router.options.history.state.back) router.back()
   else router.push('/alunos')
 }
 
-const isNewStudent = ref(false)
-
-if(!dataStore.selectedStudent) {
-  const newStudent = dataStore.newStudent()
-  dataStore.data.students.push(newStudent)
-  dataStore.selectedStudent = newStudent.id_student
-  isNewStudent.value = true
+const save = async () => {
+  await studentStore.upSt(student.value)
+  if(changedKeys.size) await updateEvents()
+  exitView()
 }
 
-const student = dataStore.student
-student.minutesBefore = (student?.minutesBefore || student?.minutesBefore === 0) ? student.minutesBefore : dataStore.sortedConfig.minutesBefore
-student.weekly_schedule.push({ weekDay: null, timeDay: '', subject: '' })
-
-const hasContent = (item) => item.weekDay || item.timeDay || item.subject //true if any subitem has content, false if all are empty
-
-const normalizeSchedule = () => {
-  student.weekly_schedule = student.weekly_schedule.filter(item => hasContent(item))
-  student.weekly_schedule.push({ weekDay: null, timeDay: '', subject: '' })
-}
-
-// add or remove items to schedule whenever it is changed
-watch(
-  () => student.weekly_schedule.map(r => `${r.weekDay ?? ''}|${r.timeDay ?? ''}|${r.subject ?? ''}`).join('||'),
-  () => normalizeSchedule(),
-  { immediate: true }
-)
-
-// update all future events of this particular student when certain fields are changed -> update only the specific field
-const updateKeys = ['cost', 'duration', 'variableCost', 'chargeCancelation', 'freeCancelationBefore', 'cancelationFee', 'minutesBefore']
-
-watch(
-  () => updateKeys.map(key => student[key]),
-  (newVals, oldVals) => newVals.forEach((val, i) => { if (val !== oldVals[i]) updateEvents(updateKeys[i]) })
-)
-
-const updateEvents = (key) => {
-  dataStore.data.events = [...dataStore.data.events].map(e =>
-    e.id_student === student.id_student && parseDate(e.date, e.time) >= temporal.now()
-      ? { ...e, [key]: student[key] || dataStore.sortedConfig[key] }
-      : e
-  )
-}
-
-// remove existing student on user request
-const deleteStudent = async () => {
-  const ok = await toastShow(`Apagar aluno ${student.student_name}?`, 'Todos os dados serão apagados. Esta ação não pode ser desfeita.', true)
-  if(!ok) return
-
-  dataStore.data.events = [...dataStore.data.events].filter(e => e.id_student !== student.id_student)
-  dataStore.data.payments = [...dataStore.data.payments].filter(p => p.id_student !== student.id_student)
-  dataStore.removeStudent(student.id_student)
+const del = async () => {
+  await studentStore.delSt(student.value.id_student)
   router.push('/alunos')
 }
-
-// remove new student if no name is given when leaving the page
-const isDisabled = () => !student.student_name?.trim()
-const handleBeforeUnload = () => {
-  if(isNewStudent.value) {
-    if (isDisabled()) dataStore.removeStudent(student.id_student)
-    else useAgendaStore().generateEventsForStudent(student.id_student) // create events for new student
-  }
-}
-
-onMounted(() => window.addEventListener('beforeunload', handleBeforeUnload))
-onBeforeUnmount(async () => {
-  window.removeEventListener('beforeunload', handleBeforeUnload)
-  handleBeforeUnload()
-})
 </script>
 
 <template>
@@ -103,34 +113,34 @@ onBeforeUnmount(async () => {
     <div class="halfContainer">
       <div class="half">
         <h4 class="noMob">Detalhes do Aluno</h4>
-        <inputText id="name"   type="text"  placeholder="Nome do aluno"       v-model="student.student_name" />
-        <inputText id="tel"    type="tel"   placeholder="Telefone"            v-model="student.student_phone" />
-        <inputText id="dob"    type="date"  placeholder="Data de nascimento"  v-model="student.dob" />
-        <inputText id="scholl" type="text"  placeholder="Escola"              v-model="student.scholl" />
-        <inputText id="year"   type="text"  placeholder="Série"               v-model="student.year" />
+        <inputText id="name"   type="text"  ph="Nome do aluno"       v-model="student.student_name" />
+        <inputText id="tel"    type="tel"   ph="Telefone"            v-model="student.student_phone" />
+        <inputDate id="dob"                 ph="Data de nascimento"  v-model="student.dob" :tz="student.timezone" />
+        <inputText id="school" type="text"  ph="Escola"              v-model="student.school" />
+        <inputText id="year"   type="text"  ph="Série"               v-model="student.year" />
         <hr/>
-        <h4>Aulas e horários</h4>
-        <div class="inputFlex schedule" v-for="(schedule, j) in student.weekly_schedule" :key="j">
-          <inputSelect :id="`wday-${j}`" :defaultDisabled="false" defaultText="Dia da semana" placeholder="Dia" :options="longWeekdays" label="label" value="value" v-model="schedule.weekDay" />
-          <inputText   :id="`time-${j}`" type="time"  placeholder="Horário"  v-model="schedule.timeDay" />
-          <!-- <inputText   :id="`subj-${j}`" type="text"  placeholder="Matéria"  v-model="schedule.subject" /> -->
+        <h4>Horários das aulas</h4>
+        <div class="scheduleHolder">
+          <cardSchedule v-for="(schedule, j) in student.weekly_schedule" :key="j" :schedule="schedule" :index="j" @update:schedule="updateSchedule(j)"/>
         </div>
 
-        <inputText id="address" type="text"  placeholder="Endereço"       v-model="student.address" />
-        <inputText id="meeting" type="text"  placeholder="Vídeo chamada"  v-model="student.meeting" />
+        <hr/>
+        <h4>Local das aulas</h4>
+        <inputText id="address" type="text"  ph="Endereço"       v-model="student.address" />
+        <inputText id="meeting" type="text"  ph="Vídeo chamada"  v-model="student.meeting" />
         <hr/>
 
         <h4>Responsáveis</h4>
-        <inputText id="parent1" type="text"  placeholder="Nome"       v-model="student.parent" />
-        <inputText id="p1phone" type="tel"   placeholder="Telefone"   v-model="student.parent_phone" />
-        <inputText id="parent2" type="text"  placeholder="Nome"       v-model="student.parent_2" />
-        <inputText id="p2phone" type="tel"   placeholder="Telefone"   v-model="student.parent_2_phone" />
+        <inputText id="parent1" type="text"  ph="Nome"       v-model="student.parent" />
+        <inputText id="p1phone" type="tel"   ph="Telefone"   v-model="student.parent_phone" />
+        <inputText id="parent2" type="text"  ph="Nome"       v-model="student.parent_2" />
+        <inputText id="p2phone" type="tel"   ph="Telefone"   v-model="student.parent_2_phone" />
         <hr/>
 
         <h4>Contrato</h4>
         <div class="inputFlex">
-          <inputText id="inicioContrato"  type="date" placeholder="Início"  v-model="student.start_date" />
-          <inputText id="fimContrato"     type="date" placeholder="Fim"     v-model="student.end_date" />
+          <inputDate ph="Início" v-model="student.start_date" :tz="student.timezone" />
+          <inputDate ph="Fim"    v-model="student.end_date"   :tz="student.timezone" />
         </div>
 
         <hr class="noWeb"/>
@@ -145,14 +155,14 @@ onBeforeUnmount(async () => {
           <template #helpText>O valor das aulas deste aluno {{student.variableCost?'':'in'}}depende da respectiva duração</template>
         </inputToggle>
 
-        <inputHelp id="cost" :placeholder="`Valor (${currency(0).slice(0,2)}${student.variableCost ? '/h' : ''})`" :numberDefs="{min: 0, step: .5}" v-model.number="student.cost">
+        <inputHelp id="cost" :ph="`Valor (${currency(0).slice(0,2)}${student.variableCost ? '/h' : ''})`" :numberDefs="{min: 0, step: .5}" v-model.number="student.cost">
           <template #title>Valor padrão da {{ student.variableCost ? 'hora' : 'aula' }}</template>
           <template #helpText>As aulas deste aluno custam {{ currency(student.cost) }} por {{ student.variableCost ? 'hora' : 'aula' }}</template>
         </inputHelp>
 
-        <inputHelp id="duration" placeholder="Horas" :numberDefs="{min: 0, step: .1}" v-model.number="student.duration">
-          <template #title>Duração padrão</template>
-          <template #helpText>As aulas deste aluno tem por padrão {{ formatDuration(student.duration) }} de duração</template>
+        <inputHelp id="duration" ph="Minutos" :numberDefs="{min: 0, step: 5}" v-model.number="student.duration">
+          <template #title>Duração padrão (minutos)</template>
+          <template #helpText>As aulas deste aluno tem por padrão {{ formatDuration(student.duration * 60) }} de duração</template>
         </inputHelp>
 
         <hr/>
@@ -164,12 +174,12 @@ onBeforeUnmount(async () => {
           <template #helpText>Cancelamentos deste aluno {{ student.chargeCancelation?'':'não ' }}são cobrados {{ student.chargeCancelation?'conforme baixo':'' }}</template>
         </inputToggle>
 
-        <inputHelp id="freeBefore" :if="student.chargeCancelation" placeholder="horas" :numberDefs="{min: 0, step: .25}" v-model.number="student.freeCancelationBefore">
-          <template #title>Período de gratuidade</template>
-          <template #helpText>Não serão cobrados cancelamentos que ocorram {{ student.freeCancelationBefore ? `com no mínimo ${formatDuration(student.freeCancelationBefore)} de antecedência` : 'até o horário da aula' }}</template>
+        <inputHelp id="freeBefore" :if="student.chargeCancelation" ph="Minutos" :numberDefs="{min: 0, step: 5}" v-model.number="student.freeCancelationBefore">
+          <template #title>Período de gratuidade (minutos)</template>
+          <template #helpText>Não serão cobrados cancelamentos que ocorram {{ student.freeCancelationBefore ? `com no mínimo ${formatDuration(student.freeCancelationBefore * 60)} de antecedência` : 'até o horário da aula' }}</template>
         </inputHelp>
 
-        <inputHelp id="cancelFee" :if="student.chargeCancelation" placeholder="%" :numberDefs="{min: 0, max: 200, step: 5}" v-model.number="student.cancelationFee">
+        <inputHelp id="cancelFee" :if="student.chargeCancelation" ph="%" :numberDefs="{min: 0, max: 200, step: 5}" v-model.number="student.cancelationFee">
           <template #title>Taxa de cancelamento</template>
           <template #helpText>Cancelamentos {{student.cancelationFee ? `acarretam a cobrança de ${student.cancelationFee}% do valor da aula` : 'são gratuitos'}}</template>
         </inputHelp>
@@ -178,9 +188,9 @@ onBeforeUnmount(async () => {
 
         <h4>Notificação</h4>
         <p>Afeta todas as aulas futuras deste aluno</p>
-        <inputHelp id="minutesBefore" placeholder="min" :numberDefs="{min: 0, max: 120, step: 5}" v-model.number="student.minutesBefore">
+        <inputHelp id="minutesBefore" ph="Minutos" :numberDefs="{min: 0, max: 120, step: 5}" v-model.number="student.minutesBefore">
           <template #title>Período de notificações</template>
-          <template #helpText>Notificações serão enviadas {{ formatDuration(student.minutesBefore/60) }} antes de cada aula deste aluno</template>
+          <template #helpText>Notificações serão enviadas {{ formatDuration(student.minutesBefore * 60) }} antes de cada aula deste aluno</template>
         </inputHelp>
 
         <hr/>
@@ -194,9 +204,9 @@ onBeforeUnmount(async () => {
     </div>
 
     <div class="flexContainer">
-      <button @click="exitView()" :id_student="student.id_student" :disabled="isDisabled()">Salvar</button>
-      <button  v-if="isNewStudent" @click="exitView()">Cancelar</button>
-      <button  v-else @click="deleteStudent()">Apagar</button>
+      <button @click="save()" :disabled="isDisabled">Salvar</button>
+      <button @click="exitView()">Cancelar</button>
+      <button v-if="!isNewStudent" @click="del()">Apagar</button>
     </div>
 
   </div>
@@ -216,6 +226,5 @@ p{text-align: center; margin-top: -.5em}
   .noWeb { display: block; margin-bottom: 0; }
   .noMob{ display: none }
 }
-/* .schedule *:nth-child(1), .schedule *:nth-child(2){width: 30%}
-.schedule *:nth-child(3){width: 40%} */
+.scheduleHolder { gap: .5em; display: flex; flex-direction: column; }
 </style>

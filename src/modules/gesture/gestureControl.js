@@ -4,7 +4,7 @@ import { Capacitor } from '@capacitor/core'
 import { App } from '@capacitor/app'
 import { toastShow } from '@/modules/toast/toastShow'
 
-import { temporal } from '@/composables/helpers/helpers.temporal'
+import { temporal } from '@/helpers/helpers.temporal'
 
 // shared state
 const transitionName = ref('slide-left')

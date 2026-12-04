@@ -1,0 +1,25 @@
+label {
+  --valid: var(--label-text);
+  --invalid: hsl(from var(--label-text) h max(0, s - 10) l / 0.5);
+
+  position: absolute; text-align: left;
+  box-sizing: border-box; width: auto; padding: 1.1em 1em; margin: .5em 0 0;
+  font-weight: normal; line-height: 1.6em; color: var(--valid); text-wrap: nowrap;
+  transition: all 0.5s ease-in-out;
+  pointer-events: none;
+
+  left: calc(100% - var(--offset, 0)); transform: translateX(-100%);
+}
+
+label.empty { left: 0; transform: translateX(0) }
+
+select.empty, input.empty { color: transparent }
+
+input:focus, input:hover,
+select:focus, select:hover { color: var(--black) }
+
+.form-group:focus-within label,
+.form-group:hover label
+{ left: calc(100% - var(--offset, 0)); transform: translateX(-100%) }
+
+input:user-invalid label { color: var(--invalid) }

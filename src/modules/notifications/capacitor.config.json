@@ -1,0 +1,12 @@
+{
+  "plugins": {
+    "BackgroundRunner": {
+      "label": "com.example.app.backgroundrunner",
+      "src": "workers/runner.js",
+      "event": "syncNotifications",
+      "repeat": true,
+      "interval": 30,
+      "autoStart": true
+    }
+  }
+}

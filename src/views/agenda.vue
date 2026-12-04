@@ -1,40 +1,50 @@
 <script setup>
+import cardEvent from '@/components/card.event.vue'
+import gridSubgrid from '@/components/grid.subgrid.vue'
+
 import { computed } from 'vue'
-import { useDataStore } from "@/stores/dataStore"
-import { filterRange, addDays } from '@/composables/helpers/helpers.date'
-import cardEvent from '@/components/cardEvent.vue'
+import { temporal } from '@/helpers/helpers.temporal'
+import { filterRange } from '@/helpers/helpers.date'
 
-const dataStore = useDataStore()
+import { useStudents } from '@/stores/students.store'
+const studentStore = useStudents()
 
-const noStudents = computed(() => !dataStore.sortedStudents.length)
-const noEvents   = computed(() => !dataStore.sortedEvents.length)
+import { useEvents } from '@/stores/events.store'
+const eventStore = useEvents()
 
-const numberOfDays  = computed(() => dataStore.sortedConfig.numberOfDays || 0)
-const nextDaysTitle = computed(() => numberOfDays.value === 1 ? 'Amanhã' : `Próximos ${numberOfDays.value} dias`)
+import { useSettings } from '@/stores/settings.store'
+const settings = useSettings().settings
 
-const today    = computed(() => addDays(0))
-const tomorrow = computed(() => addDays(1))
-const lastDate = computed(() => addDays(numberOfDays.value))
-const filterDates = arr => filterRange(arr, tomorrow.value, lastDate.value)
+import { useClockStore } from '@/stores/clock.store'
+const clockStore = useClockStore()
 
-const eventsToday    = computed(() => dataStore.undoneEvents.filter(e => e.date === today.value))  // events happening today
-const eventsNextDays = computed(() => filterDates(dataStore.undoneEvents || []))  // events happening in-between tomorrow and numberOfDays shown in agenda
+// LOCAL STATE
+const nextDaysTitle = computed(() => (settings.numberOfDays === 1 ? 'Amanhã' : `Próximos ${settings.numberOfDays} dias`))
 
-const newStudent = () => dataStore.selectedStudent = null
-const newEvent   = () => dataStore.selectedEvent = null
+// COMPUTED STATE
+const today    = computed(() => temporal.dateISO(clockStore.today))
+const tomorrow = computed(() => temporal.add(today.value, { days: 1 }))
+const lastDate = computed(() => temporal.add(today.value, { days: settings.numberOfDays || 0 }))
+
+const eventsToday    = computed(() => eventStore.future.filter(e => temporal.dateISO(e.epoch) === today.value))  // events happening today
+const eventsNextDays = computed(() => filterRange(eventStore.future || [], tomorrow.value, lastDate.value))  // events happening in-between tomorrow and numberOfDays shown in agenda
+
+// METHODS
+const newStudent = () => studentStore.selectedId = ''
+const newEvent   = () => eventStore  .selectedId = ''
 </script>
 
 <template>
   <div class="section">
 
-    <template v-if="noStudents">
+    <template v-if="studentStore.students.length === 0">
       <div class="card-holder container">
         <h2>Agenda</h2>
         <p class="tac">Nenhum aluno ainda, inicie <router-link to="/aluno/editar" title="Novo aluno" @click="newStudent">adicionando um</router-link> para agendar aulas.</p>
       </div>
     </template>
 
-    <template v-else-if="noEvents">
+    <template v-else-if="eventStore.future.length === 0">
       <div class="card-holder container">
         <h2>Agenda</h2>
         <p class="tac">Nenhuma aula agendada, <router-link to="/aula" title="Novo aluno" @click="newEvent">adicione uma</router-link> manualmente ou indique horário semanal dos alunos para criar os agendamentos automaticamente.</p>
@@ -44,17 +54,21 @@ const newEvent   = () => dataStore.selectedEvent = null
     <template v-else>
       <div class="card-holder">
         <h2>Hoje</h2>
-        <div v-if="eventsToday.length" class="container grid">
-          <card-event v-for="event in eventsToday" :key="event.id_event" :id="event.id_event" :isToday="true" />
-        </div>
+
+        <gridSubgrid v-if="eventsToday.length" class="container subgrid row" :numChildren="3">
+          <card-event class="subgrid-item" v-for="event in eventsToday" :key="event.id_event" :id="event.id_event" :isToday="true" />
+        </gridSubgrid>
         <p class="tac" v-else>Nenhuma aula para hoje :)</p>
+
       </div>
         
       <div class="card-holder" v-if="eventsNextDays.length">
-        <h2>{{nextDaysTitle}}</h2>
-        <div class="container grid">
-          <card-event v-for="event in eventsNextDays" :key="event.id_event" :id="event.id_event" />
-        </div>
+        <h2>{{ nextDaysTitle }}</h2>
+
+        <gridSubgrid class="container subgrid row" :numChildren="3">
+          <card-event class="subgrid-item" v-for="event in eventsNextDays" :key="event.id_event" :id="event.id_event" />
+        </gridSubgrid>
+
       </div>
     </template>
 
@@ -62,5 +76,5 @@ const newEvent   = () => dataStore.selectedEvent = null
 </template>
 
 <style>
-@import "@/assets/cardHolder.css";
+@import "@/components/card.holder.css";
 </style>

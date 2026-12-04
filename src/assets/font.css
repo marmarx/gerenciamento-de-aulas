@@ -1,0 +1,33 @@
+@import url('https://fonts.googleapis.com/css2?family=Open+Sans:wght@300..800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Roboto:ital,wght@0,100..900;1,100..900&display=swap');
+
+
+body {
+  font-family: Arial, Helvetica, sans-serif;
+  font-family: Roboto, arial, sans-serif;
+  line-height: 1.6
+}
+
+h1, h2, h3 {
+  font-weight: bold;
+  margin: auto;
+  min-inline-size: minmax(fit-content, 80%);  /* min-inline-size acts similarly to width */
+  text-wrap: balance  /* breaks text keeping the same number of words in each line */
+}
+
+h1 { margin-block: 1rem }
+h2, h3 { margin-block: .8rem }
+
+p, li, figcaption {
+  max-width: 65ch;  /* prevents overexagerated text width, easier for readers */
+  text-wrap: pretty /* breaks text more naturally, avoids orfan words */
+}
+
+h1, h2, h3, h4, p, li, figcaption,
+input, select, textarea, label,
+thead, td { color: var(--black) }
+
+input, select, textarea {
+  /* font-family: Arial, Helvetica, sans-serif; */
+  font-family: 'Open Sans', sans-serif;
+}

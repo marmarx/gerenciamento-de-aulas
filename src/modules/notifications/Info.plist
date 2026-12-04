@@ -1,0 +1,11 @@
+<!-- location: @/ios/App/App/Info.plist -->
+
+<key>UIBackgroundModes</key>
+<array>
+  <string>fetch</string>
+  <string>processing</string>
+</array>
+<key>BGTaskSchedulerPermittedIdentifiers</key>
+<array>
+  <string>com.example.app.backgroundrunner</string>
+</array>

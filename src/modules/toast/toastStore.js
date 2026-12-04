@@ -1,20 +1,22 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { temporal } from '@/composables/helpers/helpers.temporal'
+import { temporal } from '@/helpers/helpers.temporal'
 
 export const useToastStore = defineStore('toast', () => {
   const toasts = ref([])
 
   // create toast
-  const createToast = (title, text, confirm = false, duration = 5000) => {
+  const createToast = (title, text, confirm = false, duration = 2000) => {
 
     const id = crypto.randomUUID()
     const toast = { id, confirm, title, text, duration, remaining: duration, paused: false, resolver: null }
 
+    const promise = confirm ? new Promise(resolve => toast.resolver = resolve) : null
+    
     toasts.value.push(toast)
     startTicker()
     
-    if(confirm) return new Promise(resolve => toast.resolver = resolve)
+    return promise
   }
 
   // timer control

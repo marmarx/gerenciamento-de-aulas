@@ -40,9 +40,10 @@ const timerWidth = (toast) => `${ Math.round( Math.max(0, toast.remaining / toas
   width: 80%; max-width: 400px; overflow-x: hidden; overflow-y: visible;
   z-index: -1; padding: 0;
   -webkit-user-select: none; -moz-user-select: none; -ms-user-select: none; user-select: none;
+  pointer-events: none;
+  height: 100vh
 }
 .toast-stack:has(.toast-container) { z-index: 9999; padding: 1em }
-.toast-stack:has(.toast-fade-enter-active), .toast-stack:has(.toast-fade-leave-active) { height: 100vh }
 
 .toast-list {
   position: relative; width: 100%; height: 100%;
@@ -50,6 +51,7 @@ const timerWidth = (toast) => `${ Math.round( Math.max(0, toast.remaining / toas
 }
 
 .toast-container {
+  pointer-events: all;
   position: relative; box-sizing: border-box;
   display: flex; flex-direction: row; justify-content: space-between; gap: 1em;
   width: 100%; padding: 1.2em 1.5em; border-radius: 25px;
@@ -65,7 +67,7 @@ const timerWidth = (toast) => `${ Math.round( Math.max(0, toast.remaining / toas
 .toast-message { display: flex; flex-direction: column; pointer-events: none }
 .toast-title, .toast-text { color: white; text-align: justify }
 .toast-title { font-size: 1em; font-weight: bold; margin-bottom: .5em }
-.toast-text { font-size: .9em }
+.toast-text { font-size: .9em; white-space: pre-wrap }
 
 .toast-btn { 
   font-weight: bold; letter-spacing: 1px; text-transform: uppercase; line-height: 2.2em;

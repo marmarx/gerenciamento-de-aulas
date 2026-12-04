@@ -1,15 +1,23 @@
+@import "safe.css";
 @import "colors.css";
-@import "@/modules/inputs/inputForm.css";
+@import "font.css";
+@import "@/components/inputs/input.form.css";
 
 * {
-  color: var(--black); transition: all 0.3s ease;
+  transition: all 0.3s ease;
   -webkit-user-select: none; user-select: none;
   -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none;
   outline-color: transparent; /* same effect as outline: none, but still allows high contrast mode (accessibility) */
   &:focus-visible { outline-color: var(--nav-line) }
 }
 
-body { font-family: Arial, sans-serif; margin: 0; padding: 0; background: var(--body-back); min-height: 100svh}
+html {
+  color: var(--black);
+  interpolate-size: allow-keywords; /* allow animations with: auto, fit-content, fill-available */
+  transition-behavior: allow-discrete; /* allow animations with: display , visibility, var(--myVar) */
+}
+
+body { margin: 0; padding: 0; background: var(--body-back); min-height: 100svh}
 table { border-collapse: collapse; width: 100%; background: var(--white) }
 p { line-height: 1.6em }
 
@@ -18,9 +26,9 @@ h2 { margin: 12px 0 18px; width: 100%; text-align: center }
 h4 { margin: 1.6em 0.8em .6em}
 
 .flexContainer { display: flex; flex-direction: row; justify-content: center; align-items: center; gap: 10px; flex-wrap: wrap; }
-.container{ width:80% }
+.container { width: 80%; box-sizing: border-box; }
 .container, .halfContainer {max-width: 900px; margin: auto}
-.smallContainer {max-width: 500px}
+.smallContainer { max-width: 500px }
 .halfContainer { width:100%; display: flex; flex-wrap: wrap; justify-content: space-between;}
 .halfContainer > .half{padding: 0 25px}
 
@@ -29,20 +37,20 @@ h4 { margin: 1.6em 0.8em .6em}
 .third{ width: calc(33.3333% - 10px); box-sizing: border-box }
 .w100{ width: 100% }
 
-.tac{text-align: center; margin-top: 0}
+.tac{ text-align: center; margin: 0 auto }
 .graySpan{color:#9d9d9d}
 .smallTxt{font-size:.8em}
 #student-form{width:100%}
 
 table { border-collapse: collapse; font-variant-numeric: tabular-nums }
-thead{color: var(--white);background: var(--table-head)}
-/* thead{color: var(--black)} */
-#statement td,#statement th{text-align: center; border: 0}
-th{user-select: none}
-th, td{ border: 1px solid var(--table-border); padding: .8em; text-align: center }
-tr:nth-child(even){background-color: var(--table-odd)}
-tbody tr:hover {background-color: var(--table-hover)}
-.table-balance{border-top: 2px solid var(--table-balance)!important}
+thead { background: var(--table-head); color: oklch(from var(--table-head) clamp(0, calc((0.7 - l) * 1000), 1) 0 0); }
+
+#statement td, #statement th { text-align: center; border: 0 }
+th { user-select: none }
+th, td { border: 1px solid var(--table-border); padding: .8em; text-align: center }
+tr:nth-child(even) { background-color: var(--table-odd) }
+tbody tr:hover { background-color: var(--table-hover) }
+.table-balance { border-top: 2px solid var(--table-balance)!important }
 
 button {
   display: inline-block;
@@ -53,7 +61,6 @@ button {
 .button { width:25px; height:25px; padding:1em; margin:0; cursor: pointer; background-color:var(--black-main); display: flex; border-radius: 10px}
 .button:hover,button:hover {background-color: var(--black-washed)}
 button:disabled{ opacity: 0.6; cursor: not-allowed }
-button:disabled:hover{ background-color: var() }
 a.disabled { pointer-events: none; cursor: default }
 
 #config-button{
@@ -73,6 +80,8 @@ a.disabled { pointer-events: none; cursor: default }
 /* .web{display: block} */
 .mob{display: none}
 .mb0{margin-bottom: 0}
+
+.bg-white { background: var(--white) }
 
 @media screen and (max-width: 992px) {
   .container, .halfContainer, .flexContainer{width: 100%; gap: 0}

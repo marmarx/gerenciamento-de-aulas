@@ -1,32 +1,53 @@
 <script setup>
-import inputToggle from '@/modules/inputs/inputToggle.vue'
-import { toastShow } from '@/modules/toast/toastShow'
+import inputSelect from '@/components/inputs/input.select.vue'
+import inputDate   from '@/components/inputs/input.date.vue'
+import inputToggle from '@/components/inputs/input.toggle.vue'
+
+import { shortDateLabel } from '@/helpers/helpers.date'
 
 import { computed } from 'vue'
-import { shortDateLabel } from '@/composables/helpers/helpers.date'
-import { filterStart, filterEnd } from '@/modules/panorama/dateFilter'
-import { report } from '@/modules/panorama/panoramaReport'
+import { storeToRefs } from 'pinia'
 
-import { useDataStore } from "@/stores/dataStore"
-const dataStore = useDataStore()
-const students = dataStore.sortedStudents || []
+import { toastShow } from '@/modules/toast/toastShow'
+import { filterStart, filterEnd } from '@/composables/panorama.dates'
 
+import { useStudents } from '@/stores/students.store'
+import { useSettings } from '@/stores/settings.store'
+import { useReport } from '@/composables/report'
+
+// STORE INITIATION
+const studentStore = useStudents()
+const settings = useSettings().settings
+
+// SHARED STATE
+const paymentsOnReport = computed(() => settings.paymentsOnReport)
+const canceledOnReport = computed(() => settings.canceledOnReport)
+const { students, selectedId } = storeToRefs(studentStore)
+const { report } = useReport(selectedId, filterStart, filterEnd, paymentsOnReport, canceledOnReport)
+
+const student = await studentStore.getSt(selectedId.value)
+
+// COMPUTED STATE
 const reportContent = computed(() => {
-  const details = `<b>Aluno(a)</b>: ${dataStore.student.student_name}<br><br><b>Período</b>: de ${shortDateLabel(filterStart.value)} à ${shortDateLabel(filterEnd.value)}<br><br>`
+  const start = shortDateLabel(filterStart.value)
+  const end   = shortDateLabel(filterEnd.value)
 
-  return (details + report.value)
+  const greet = `<b>Aluno(a)</b>: ${student.student_name}<br/><br/><b>Período</b>: de ${start} à ${end}<br/><br/>`
+
+  return (greet + report.value)
     .replace(/<\/?b>/gi, "*")       // Replace <b> tags with asterisks
     .replace(/<br\s*\/?>/gi, "\n")  // Replace <br> and <br/> with newline
     .replace(/<[^>]+>/g, "")        // Remove any other HTML tags just in case
 })
 
+// METHODS
 const copyToClipboard = () => {
   navigator.clipboard.writeText(reportContent.value)
     .then(() => toastShow('Copiado!','Relatório adicionado na área de transferência') )
     .catch(err => {
       console.error('Failure to copy to clipboard:', err);
       toastShow('Erro','Erro ao copiar o relatório.');
-  });
+  })
 }
 
 const sendParent = (parent, phone) => {
@@ -39,53 +60,51 @@ const sendParent = (parent, phone) => {
   <div class="section">
     <h2>Relatório</h2>
 
-    <div class="container">
-      <label>
-        Aluno:
-        <select name="aluno" v-model="dataStore.selectedStudent" required>
-          <option value="" selected disabled>Selecione um aluno</option>
-          <option v-for="student in students" :key="student.id_student" :value="student.id_student">{{student.student_name}}</option>
-        </select>
-      </label>
+    <div class="dateFlex mb0">
+      <inputSelect defaultText="Selecione um aluno" ph="Aluno" class="w100" :options="students" label="student_name" value="id_student" v-model="studentStore.selectedId" />
+    </div>
 
-      <div class="flexContainer">
-        <label class="half">
-          Início:
-          <input class="dateFilter" type="text" placeholder="Data inicial" onfocus="this.type='date'" onblur="if(!this.value) this.type='text'" v-model="filterStart" />
-        </label>
-        <label class="half">
-          Fim:
-          <input class="dateFilter" type="text" placeholder="Data final"   onfocus="this.type='date'" onblur="if(!this.value) this.type='text'" v-model="filterEnd" />
-        </label>
+    <div class="dateFlex">
+      <div class="alwaysHalf">
+        <!-- <label>Início:</label> -->
+        <inputDate class="dateFilter" ph="Data inicial" v-model="filterStart" />
+      </div>
+      <div class="alwaysHalf">
+        <!-- <label>Fim:</label> -->
+        <inputDate class="dateFilter" ph="Data final" v-model="filterEnd" />
       </div>
     </div>
 
-    <div class="container">
-      <inputToggle v-model="dataStore.data.config.canceledOnReport">
-        <template #title>{{ dataStore.sortedConfig.canceledOnReport ? 'M' : 'Não m' }}ostrar aulas canceladas</template>
-        <template #helpText>Aulas canceladas {{ dataStore.sortedConfig.canceledOnReport ? '' : 'não ' }} são exibidos no relatório.</template>
+    <div class="dateFlex"> <!-- container -->
+      <inputToggle v-model="settings.canceledOnReport">
+        <template #title>{{ settings.canceledOnReport ? 'M' : 'Não m' }}ostrar aulas canceladas</template>
+        <template #helpText>Aulas canceladas {{ settings.canceledOnReport ? '' : 'não ' }} são exibidas no relatório</template>
       </inputToggle>
-      <inputToggle v-model="dataStore.data.config.paymentsOnReport">
-        <template #title>{{ dataStore.sortedConfig.paymentsOnReport ? 'M' : 'Não m' }}ostrar pagamentos</template>
-        <template #helpText>Pagamentos {{ dataStore.sortedConfig.paymentsOnReport ? '' : 'não ' }} são exibidos nos relatórios.</template>
+      <inputToggle v-model="settings.paymentsOnReport">
+        <template #title>{{ settings.paymentsOnReport ? 'M' : 'Não m' }}ostrar pagamentos</template>
+        <template #helpText>Pagamentos {{ settings.paymentsOnReport ? '' : 'não ' }} são exibidos nos relatórios</template>
       </inputToggle>
       <hr/>
     </div>
 
-    <div v-if="dataStore.selectedStudent && filterStart && filterEnd" v-html="report" class="report-content"></div>
-    <p v-else>Selecione nos campos acima.</p>
+    <div v-html="report" class="report-content" @click="copyToClipboard"></div>
 
     <div class="flexContainer">
-      <button @click="copyToClipboard()" :disabled="!dataStore.selectedStudent || !filterStart || !filterEnd">Copiar</button>
+      <button @click="copyToClipboard" :disabled="!selectedId || !filterStart || !filterEnd">Copiar</button>
 
-      <button v-if="dataStore.student.parent && dataStore.student.parent_phone" :disabled="!dataStore.selectedStudent || !filterStart || !filterEnd"
-        @click="sendParent(dataStore.student.parent, dataStore.student.parent_phone)">
-        Enviar para {{ dataStore.student.parent }}
+      <button v-if="student.student_name && student.phone" :disabled="!selectedId || !filterStart || !filterEnd"
+        @click="sendParent(student.student_name, student.phone)">
+        Enviar para {{ student.student_name }}
       </button>
 
-      <button v-if="dataStore.student.parent_2 && dataStore.student.parent_2_phone" :disabled="!dataStore.selectedStudent || !filterStart || !filterEnd"
-        @click="sendParent(dataStore.student.parent_2, dataStore.student.parent_2_phone)">
-        Enviar para {{ dataStore.student.parent_2 }}
+      <button v-if="student.parent && student.parent_phone" :disabled="!selectedId || !filterStart || !filterEnd"
+        @click="sendParent(student.parent, student.parent_phone)">
+        Enviar para {{ student.parent }}
+      </button>
+
+      <button v-if="student.parent_2 && student.parent_2_phone" :disabled="!selectedId || !filterStart || !filterEnd"
+        @click="sendParent(student.parent_2, student.parent_2_phone)">
+        Enviar para {{ student.parent_2 }}
       </button>
     </div>
   </div>

@@ -1,36 +1,53 @@
 <script setup>
 import Header from '@/components/header.vue'
-import floatingMenu from '@/modules/floatingMenu/floatingMenu.vue'
+import floatingMenu from '@/modules/floatingMenu/floating.menu.vue'
 import toast from '@/modules/toast/toast.vue'
 import installPrompt from '@/modules/PWA/installPrompt.vue'
 import theme from '@/components/theme.vue'
+
+import { computed, onMounted, onUnmounted } from 'vue'
 import { RouterView } from 'vue-router'
 
 import { useColor } from '@/composables/color'
 import { usePWA, isWeb } from '@/modules/PWA/installPWA'
 import { useGestures, transitionName } from '@/modules/gesture/gestureControl'
 import { useRouter } from 'vue-router'
-import { useAgendaStore } from '@/stores/agendaStore'
-import { useNotificationStore } from '@/modules/notifications/notificationStore'
+import { useAgendaStore } from '@/stores/agenda.store'
+import { useNotifications } from '@/modules/notifications/notification.store'
+import { useClockStore } from '@/stores/clock.store'
 
-useColor()
-usePWA()
-useGestures()
-useRouter().push('/agenda')
-useAgendaStore()
-useNotificationStore()
+// npm i @vueuse/core
+import { useScreenSafeArea } from '@vueuse/core'
+const { top, right, bottom, left } = useScreenSafeArea()
+const pad = computed(() => `${top} ${right} ${bottom} ${left}`)
+
+onMounted(() => {
+  useColor()
+  usePWA()
+  useGestures()
+  useAgendaStore().init()
+  useClockStore().init()
+  useNotifications()
+})
+
+onUnmounted(() => {
+  useAgendaStore().end()
+  useClockStore().end()
+})
 </script>
 
 <template>
   <Header />
 
-  <div class="view-container">
+  <Suspense>
+  <div class="view-container" :style="{ padding: pad }">
     <router-view v-slot="{ Component }">
       <transition :name="transitionName">
         <component :is="Component" />
       </transition>
     </router-view>
   </div>
+  </Suspense>
  
   <floatingMenu />
   <theme />
@@ -44,14 +61,15 @@ useNotificationStore()
 
 <style>
 .section{
-  display: flex; flex-direction: column; align-items: center; gap:25px;
-  padding: 50px 30px 6em; border-radius: 6px; margin: 10px; width: calc(100% - 80px);
-  background: var(--white);
+  display: flex; flex-direction: column; align-items: center; gap: 25px;
+  padding: 5em 3em 6em; border-radius: 6px; margin: 1em auto; width: calc(100% - 8em);
+  margin: 0 auto;
+  box-sizing: border-box;
 }
 
-@media screen and (max-width: 992px) {  .section{margin: 0; width: calc(100% - 60px)} }
+@media screen and (max-width: 992px) {  .section{ width: calc(100% - 60px); padding: 5em 0 6em} }
 
-.view-container {position:relative; flex:1; overflow:hidden}
+.view-container { position: relative; flex: 1; overflow: hidden; display: flex }
 
 .slide-left-enter-active, .slide-right-enter-active {position:relative; z-index:2}
 .slide-left-leave-active, .slide-right-leave-active {position:absolute; z-index:1}

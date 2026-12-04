@@ -35,7 +35,7 @@ console.log = (() => {  // define anonymous function
   const setColorTag = createColorTag()
 
   return (...args) => {   // returns a second anonymous function
-    if (!DEBUG) return
+    if (!DEBUG) return () => {}
 
     for (let index = 0; index < args.length; index++) {
       const arg = args[index]
@@ -66,4 +66,9 @@ console.log = (() => {  // define anonymous function
 // -- Defining anonymously vs named --
 // -> named is better when it comes to legibility, reusability and tracing
 // -> makes no difference in terms of performance and tree shaking
+*/
+
+/*
+?? -> nullish (null or undefined)
+|| -> falsy (0, "", false, null)
 */

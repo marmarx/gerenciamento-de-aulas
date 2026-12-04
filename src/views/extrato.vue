@@ -1,94 +1,43 @@
 <script setup>
-import { currency, toSentenceCase } from '@/composables/helpers/helpers.text'
-import { parseDate, dateLabel } from '@/composables/helpers/helpers.date'
-import { weekLabel } from '@/composables/helpers/helpers.week'
-import { timeISO, horaBR, formatDuration } from '@/composables/helpers/helpers.time'
-import { temporal } from '@/composables/helpers/helpers.temporal'
+import inputSelect from '@/components/inputs/input.select.vue'
 
 import { computed } from 'vue'
-import { eventValue } from '@/composables/eventValue'
+import { storeToRefs } from 'pinia'
 
-import { useDataStore } from "@/stores/dataStore"
-const dataStore = useDataStore()
-const students = dataStore.sortedStudents
-const student = dataStore.student
+import { temporal } from '@/helpers/helpers.temporal'
+import { currency, toSentenceCase } from '@/helpers/helpers.text'
+import { hasContent } from '@/helpers/helpers.utility'
 
-const history = computed(() => {
-  if (!dataStore.selectedStudent) return []
-
-  const events = dataStore.chargableEvents //dataStore.sortedEvents chargableEvents
-    .filter(e => e.id_student === dataStore.selectedStudent)
-    .map(e => ({
-      type: 'Aula',
-      id: e.id_event,
-      date: e.date,
-      time: e.time,
-      value: -eventValue(e.id_event),
-      dateStamp: `${weekLabel(e.date)}, ${dateLabel(e.date)}  •  ${horaBR(e.time)}`,
-      details: `${e.experimental ? 'Experimental' : currency(e.cost || student.cost)}  •  ${formatDuration(e.duration)}`,
-      status: e.status
-    }))
-
-  const payments = dataStore.studentPayments
-    .map(p => ({
-      type: "Pagamento",
-      id: p.id_pay,
-      date: p.date,
-      time: timeISO(p.added_on),
-      value: p.value || 0,
-      dateStamp: `${weekLabel(p.date)}, ${dateLabel(p.date)}  •  ${horaBR(timeISO(p.added_on))}`,
-      details: null,
-      status: null
-    }))
-
-  return [...payments, ...events].sort((a, b) => parseDate(a.date, a.time) - parseDate(b.date, b.time))
-})
-
-const monthlyBalance = computed(() => {
-  const result = {}
-  const items = [...history.value]
-  let runningBalance = 0
-
-  for (const item of items) {
-    runningBalance += item.value
-
-    const d = parseDate(item.date, item.time)
-    const monthKey = d.toLocaleString('default', { month: 'long', year: 'numeric' })
-
-    result[monthKey] = runningBalance
-  }
-
-  return result
-})
-
-const groupedByMonth = computed(() => {
-  const groups = {}
-  const items = [...history.value].reverse()
-
-  for (const item of items) {
-    const ms = parseDate(item.date, item.time)
-
-    const monthKey = temporal.localeDateTime(ms, { month: 'long', year: 'numeric' }) //d.toLocaleString('default', { month: 'long', year: 'numeric' })
-    if (!groups[monthKey]) groups[monthKey] = {
-      month: monthKey,
-      items: [],
-      balance: monthlyBalance.value[monthKey] || 0
-    }
-    groups[monthKey].items.push(item)
-  }
-
-  return groups
-})
-
+import { useStatement } from '@/composables/statement'
 import { useRouter } from 'vue-router'
+
+import { useStudents } from '@/stores/students.store'
+import { useEvents   } from '@/stores/events.store'
+import { usePayments } from "@/stores/payment.store"
+
+// STORE INITIATION
+const studentStore = useStudents()
+const eventStore   = useEvents()
+const paymentStore = usePayments()
+
+// LOCAL STATE
+const { students, selectedId } = storeToRefs(studentStore)
+const statementObj = useStatement(selectedId).statement
 const router = useRouter()
 
+// COMPUTED STATE
+const statement = computed(() => {
+  if(!hasContent(statementObj.value)) return []
+  return Object.values(statementObj.value).reverse()
+})
+
+// NAVIGATION
 const editEntry = (type, id) => {
-  if(type==='Aula') {
-    dataStore.selectedEvent = id
+  if(type === 'Aula') {
+    eventStore.selectedId = id
     router.push('/aula')
   } else {
-    dataStore.selectedPayment = id
+    paymentStore.selectedId = id
     router.push('/pagamento')
   }
 }
@@ -97,38 +46,42 @@ const editEntry = (type, id) => {
 <template>
   <div class="section">
     <h2>Extrato</h2>
+    
     <div class="container smallContainer">
-      <select name="aluno" v-model="dataStore.selectedStudent" required>
-        <option value="" selected>Selecione um aluno</option>
-        <option v-for="student in students" :key="student.id_student" :value="student.id_student">{{student.student_name}}</option>
-      </select>
+      <inputSelect defaultText="Selecione um aluno" ph="Aluno" class="w100" :options="students" label="student_name" value="id_student" v-model="studentStore.selectedId" />
     </div>
-    <div v-if="dataStore.selectedStudent" class="container smallContainer">
-      <template v-if="groupedByMonth">
-        <div v-for="group in groupedByMonth" :key="group.month">
+
+    <div v-if="studentStore.selectedId" class="container smallContainer exData">
+      <template v-if="statement.length" v-for="month in statement" :key="month.label">
+
           <div class="exHead">
-            <p class="exMonth">{{ toSentenceCase(group.month) }}</p>
-            <p class="exText">
-              Saldo:
-              <span :style="{ color: group.balance < 0 ? 'var(--red)' : 'var(--green)' }">{{ currency(group.balance) }}</span>
+            <p class="exMonth">{{ toSentenceCase(month.label) }}</p>
+            <p class="exSubtotal">
+              <span>Saldo</span>
+              <span :style="{ color: month.balance < 0 ? 'var(--red)' : 'var(--green)' }">{{ currency(month.balance) }}</span>
             </p>
           </div>
-          <div v-for="item in group.items" :key="item.id" class="exItem" @click="editEntry(item.type, item.id)">
+
+          <div v-for="item in month.items" :key="item.id" class="exItem" @click="editEntry(item.type, item.id)">
             <div class="exRow">
+              <div class="icon-wrapper">
+                <div v-if="item.type === 'Pagamento' || item.status === 'scheduled'" class="icon icon-event" :style="{'--today-day': `'${temporal.day(item.epoch)}'`}"></div>
+                <div v-else-if="item.status === 'canceled'" class="icon icon-canceled"></div>
+                <div v-else-if="item.status === 'done'" class="icon icon-done"></div>
+              </div>
               <div class="exCol">
                 <div class="exTitle">{{ item.type }} <span class="exStatus" v-if="item.status === 'canceled'">(cancelada)</span></div>
                 <div class="exText">{{ item.dateStamp }}</div>
                 <div v-if="item.details" class="exText">{{ item.details }}</div>
               </div>
-              <div class="exCol">
-                <div class="exValue" style="margin:auto" :class="{ up: item.value > 0, down: item.value < 0 }">{{ item.value === 0 ? currency(0) : currency(item.value) }}</div>
+              <div class="exTotal">
+                <span :class="{ up: item.total > 0, down: item.total < 0 }">{{ item.total === 0 ? currency(0) : currency(item.total) }}</span>
               </div>
             </div>
           </div>
-        </div>
-        <br/>
+
       </template>
-      <p v-else>Nenhum dado.</p>
+      <p v-else style="text-align: center">Nenhum dado.</p>
     </div>
     <p v-else>Selecione um aluno acima.</p>
   </div>
