@@ -2,6 +2,11 @@
 import { onMounted } from "vue"
 import { deferredPrompt, isInstalled, installButtonVisible, isIOS, installApp, hideInstallButton } from "@/modules/PWA/installPWA.js"
 
+const install = () => {
+  if (isIOS) return installApp()
+  window.open('https://drive.google.com/drive/folders/16LCmE0Q461ba_Hxa7E1cPMQ7c21aAtQy?usp=sharing', '_blank', 'noopener,noreferrer')
+}
+
 onMounted(() => { 
   window.addEventListener("beforeinstallprompt", async (e) => {
     e.preventDefault() // Prevents the mini-infobar from appearing on mobile
@@ -23,7 +28,7 @@ onMounted(() => {
       <p>Instale este App para usar offline</p>
     </div>
     <div class="installWrapper">
-      <div class="pwabtn" @click="installApp">
+      <div class="pwabtn" @click="install()">
         <div class="pwaicon install"></div>
         <span v-if="isIOS">INSTRUÇÕES</span>
         <span v-else>INSTALAR</span>

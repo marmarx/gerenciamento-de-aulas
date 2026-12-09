@@ -51,6 +51,11 @@ const importAction = (ev) => {
   })
 }
 
+const install = () => {
+  if (isIOS) return installApp()
+  window.open('https://drive.google.com/drive/folders/16LCmE0Q461ba_Hxa7E1cPMQ7c21aAtQy?usp=sharing', '_blank', 'noopener,noreferrer')
+}
+
 // HOOKS
 onMounted(() => checkPermission())
 </script>
@@ -302,11 +307,11 @@ onMounted(() => checkPermission())
       <template v-if="!isInstalled && isWeb">
         <p class="justify">Você pode utilizar esse aplicativo offline, para isso instale-o no seu celular, tablet ou computador</p>
         <p class="justify" v-if="isIOS">Para instalar, clique em "Compartilhamento" e depois em "Adicionar à tela inicial"</p>
-        <button v-else @click="installApp()">Instalar App</button>
+        <button v-else @click="install()">Instalar App</button>
       </template>
 
       <div class="flexContainer mw500">
-        <p class="justify">Se desejar apoiar o criador deste aplicativo, faça doações por Pix</p>
+        <p class="justify">Se quiser apoiar o criador deste aplicativo, faça uma doação por Pix :)</p>
         <button @click="copyToClipboard()">Copiar Chave Pix</button>
       </div>
       <hr/>
