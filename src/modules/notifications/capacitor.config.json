@@ -1,5 +1,7 @@
+/* Add the following to your capacitor.config.json */
 {
   "plugins": {
+    // other plugins
     "BackgroundRunner": {
       "label": "com.example.app.backgroundrunner",
       "src": "workers/runner.js",

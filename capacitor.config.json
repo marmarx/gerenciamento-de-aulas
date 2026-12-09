@@ -7,6 +7,14 @@
       "smallIcon": "notification_icon",
       "iconColor": "#488AFF",
       "allowWhileIdle": true
+    },
+    "BackgroundRunner": {
+      "label": "io.github.marmarx.aulasparticulares.backgroundrunner",
+      "src": "workers/runner.js",
+      "event": "syncNotifications",
+      "repeat": true,
+      "interval": 30,
+      "autoStart": true
     }
   }
 }
