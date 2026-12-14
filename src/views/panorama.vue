@@ -30,10 +30,10 @@ const displayChart = ref(0)
     <h2>Panorama</h2>
 
     <div class="dateFlex">
-      <div class="alwaysHalf">
+      <div class="half">
          <InputDate class="dateFilter" ph="Data inicial" v-model="filterStart" />
       </div>
-      <div class="alwaysHalf">
+      <div class="half">
          <InputDate class="dateFilter" ph="Data final" v-model="filterEnd" />
       </div>
     </div>

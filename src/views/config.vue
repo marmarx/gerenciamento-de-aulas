@@ -316,7 +316,7 @@ onMounted(() => checkPermission())
       </div>
       <hr/>
 
-      <p class="justify">v2.0.0 - 2026.12.09</p>
+      <p class="justify">v2.0.1 - 2026.12.14</p>
     </div>
     
   </div>

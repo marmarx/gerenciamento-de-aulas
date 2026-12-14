@@ -22,18 +22,36 @@ const toSentenceCase = str => str.charAt(0).toUpperCase() + str.toLowerCase().sl
 </template>
 
 <style>
-:root{--header-back: linear-gradient(90deg, var(--header-left) 0%, var(--header-right) 100%)}
-header { color: var(--head-text); padding: 10px 0 0; background: var(--header-back); padding-top: calc(env(safe-area-inset-top) + 10px)}
-h1 { padding: 25px 10px; margin: 0; color: currentColor; text-align: center; }
+:root{ --header-back: linear-gradient(90deg, var(--header-left) 0%, var(--header-right) 100%) }
 
-.nav {position: sticky; top:0; margin-top: -1px; width:100%; display: flex; background: var(--header-back); z-index: 3}
+header {
+  color: var(--head-text);
+  padding: 0; padding-top: calc(var(--safe-top) * var(--safe-top-factor));
+  background: var(--header-back);
+
+  @media (orientation: portrait)  { --safe-top-factor: 2 }
+  @media (orientation: landscape) { --safe-top-factor: 1.5 }
+}
+
+h1 { padding: 0; margin: 0; color: currentColor; text-align: center; }
+
+.nav {
+  display: flex;
+  width: 100%;
+  position: sticky; top: 0; 
+  margin-top: -1px; padding-top: var(--safe-top);
+  background: var(--header-back);
+  z-index: 3;
+}
+
 nav { position: relative; display: flex; justify-content: space-around; }
+
 .tab-label {
   display: inline-block; flex: 1;
   color: var(--head-text); text-align: center; text-decoration: none;
-  padding: 20px; border-radius: 5px 5px 0 0;
+  padding: 10px 20px 20px; border-radius: 5px 5px 0 0;
   cursor: pointer; transition: 0.25s ease; 
-  opacity: 0.7; background:var(--el-back-color); 
+  opacity: 0.7;
 }
 
 .tab-label:hover { background:var(--over-trans) }

@@ -11,15 +11,14 @@ import { RouterView } from 'vue-router'
 import { useColor } from '@/composables/color'
 import { usePWA, isWeb } from '@/modules/PWA/installPWA'
 import { useGestures, transitionName } from '@/modules/gesture/gestureControl'
-import { useRouter } from 'vue-router'
 import { useAgendaStore } from '@/stores/agenda.store'
 import { useNotifications } from '@/modules/notifications/notification.store'
 import { useClockStore } from '@/stores/clock.store'
 
 // npm i @vueuse/core
-import { useScreenSafeArea } from '@vueuse/core'
-const { top, right, bottom, left } = useScreenSafeArea()
-const pad = computed(() => `${top} ${right} ${bottom} ${left}`)
+// import { useScreenSafeArea } from '@vueuse/core'
+// const { top, right, bottom, left } = useScreenSafeArea()
+// const pad = computed(() => `${top} ${right} ${bottom} ${left}`)
 
 onMounted(() => {
   useColor()
@@ -40,7 +39,8 @@ onUnmounted(() => {
   <Header />
 
   <Suspense>
-  <div class="view-container" :style="{ padding: pad }">
+  <!-- :style="{ padding: pad }" -->
+  <div class="view-container">
     <router-view v-slot="{ Component }">
       <transition :name="transitionName">
         <component :is="Component" />
@@ -61,13 +61,13 @@ onUnmounted(() => {
 
 <style>
 .section{
-  display: flex; flex-direction: column; align-items: center; gap: 25px;
+  display: flex; flex-direction: column; align-items: center; gap: 1em;
   padding: 5em 3em 6em; border-radius: 6px; margin: 1em auto; width: calc(100% - 8em);
   margin: 0 auto;
   box-sizing: border-box;
-}
 
-@media screen and (max-width: 992px) {  .section{ width: calc(100% - 60px); padding: 5em 0 6em} }
+  @media screen and (max-width: 992px) { width: calc(100% - 3em); padding: 5em 0 6em }
+}
 
 .view-container { position: relative; flex: 1; overflow: hidden; display: flex }
 

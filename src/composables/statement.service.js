@@ -11,7 +11,7 @@ import { currency } from '@/helpers/helpers.text'
   - filtered by student
 */
 
-const statementStamp = (epoch) => `${weekLabel(epoch)}, ${dateLabel(epoch)} • ${horaBR(timeISO(epoch))}`
+const statementStamp = (epoch, showTime = true) => `${weekLabel(epoch)}, ${dateLabel(epoch)}${showTime ? ` • ${horaBR(timeISO(epoch))}` : ''}`
 const statementDetails = (i) => `${i.experimental ? 'Experimental' : currency(i.cost)} • ${formatDuration(i.duration * 60)}`
 
 export const prepareTransactionEntry = (item) => {
@@ -26,7 +26,7 @@ export const prepareTransactionEntry = (item) => {
     cost: isEvent? item.cost : 0,
     duration: isEvent ? item.duration : 0,
     total: isEvent ? -eventValue(item) : (item.value || 0),
-    dateStamp: statementStamp(item.epoch),
+    dateStamp: statementStamp(item.epoch, isEvent),
     details: isEvent ? statementDetails(item) : null,
     status: isEvent ? item.status : null
   }

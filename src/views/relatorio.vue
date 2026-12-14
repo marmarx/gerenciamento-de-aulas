@@ -65,11 +65,11 @@ const sendParent = (parent, phone) => {
     </div>
 
     <div class="dateFlex">
-      <div class="alwaysHalf">
+      <div class="half">
         <!-- <label>Início:</label> -->
         <inputDate class="dateFilter" ph="Data inicial" v-model="filterStart" />
       </div>
-      <div class="alwaysHalf">
+      <div class="half">
         <!-- <label>Fim:</label> -->
         <inputDate class="dateFilter" ph="Data final" v-model="filterEnd" />
       </div>

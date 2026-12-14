@@ -66,9 +66,14 @@ const buttons = [
 }
 #overlay.visible { opacity: 1; pointer-events: auto; visibility: visible; }
 
-#floatButton, .fm-container {position: fixed; right: 20px; z-index: 5}
-#floatButton { bottom: 20px }
-.fm-container { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; bottom: 91px }
+#floatButton, .fm-container {
+  position: fixed;
+  right: calc(20px + var(--safe-right));
+  bottom: calc(var(--safe-bottom) + 10px + var(--offset, 0px));
+  z-index: 5
+}
+
+.fm-container { display: flex; flex-direction: column; align-items: flex-end; gap: 15px; --offset: 71px }
 .negative-z-index {z-index: -1}
 
 .fm {

@@ -2,7 +2,7 @@
 import cardStudent from '@/components/card.student.vue'
 import gridSubgrid from '@/components/grid.subgrid.vue'
 
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
 
 import { useStudents } from '@/stores/students.store'
 const studentStore = useStudents()
@@ -17,6 +17,8 @@ const filterArr = (arr) => arr.filter(s => s.name.toLowerCase().includes(filterB
 // COMPUTED STATE
 const active = computed(() => filterArr(studentStore.active))
 const paused = computed(() => filterArr(studentStore.paused))
+
+onMounted(() => studentStore.updateLists())
 </script>
 
 <template>
@@ -28,8 +30,7 @@ const paused = computed(() => filterArr(studentStore.paused))
         <input type="text" name="listFilter" class="listFilter" placeholder="Filtrar por nome" v-model="filterByName" />
       </div>
 
-      <h2 v-if="studentStore.paused?.length">Alunos Ativos</h2>
-      
+      <h2 v-if="studentStore.paused?.length">Alunos Ativos</h2>      
       <gridSubgrid v-if="active?.length" class="container subgrid row" :numChildren="4">
         <card-student class="subgrid-item" v-for="student in active" :key="student.id" :student="student" />
       </gridSubgrid>

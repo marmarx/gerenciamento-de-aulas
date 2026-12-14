@@ -17,7 +17,7 @@ html {
   transition-behavior: allow-discrete; /* allow animations with: display , visibility, var(--myVar) */
 }
 
-body { margin: 0; padding: 0; background: var(--body-back); min-height: 100svh}
+body { margin: 0; padding: 0; padding-top: 0!important; background: var(--body-back); min-height: 100svh }
 table { border-collapse: collapse; width: 100%; background: var(--white) }
 p { line-height: 1.6em }
 
@@ -72,7 +72,7 @@ a.disabled { pointer-events: none; cursor: default }
 .checkbox-label { display: inline-flex; align-items: center; gap: 5px; margin-bottom: 15px }
 .checkbox-label span{white-space: nowrap;margin-left:5px}
 
-.dateFlex { width: 90%; max-width: 800px; display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px }
+.dateFlex { width: 90%; max-width: 800px; display: flex; flex-wrap: wrap; gap: 1em; margin-bottom: 20px }
 
 #thisWeekClasse { width: 100%; max-width: 800px; display: flex; flex-direction: row; gap: 10px }
 .weekclass { width: 33.3333%; box-sizing: border-box; padding: 10px; border-radius: 5px }
