@@ -15,11 +15,6 @@ import { useAgendaStore } from '@/stores/agenda.store'
 import { useNotifications } from '@/modules/notifications/notification.store'
 import { useClockStore } from '@/stores/clock.store'
 
-// npm i @vueuse/core
-// import { useScreenSafeArea } from '@vueuse/core'
-// const { top, right, bottom, left } = useScreenSafeArea()
-// const pad = computed(() => `${top} ${right} ${bottom} ${left}`)
-
 onMounted(() => {
   useColor()
   usePWA()
